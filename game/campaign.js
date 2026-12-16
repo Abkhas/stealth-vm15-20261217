@@ -12,6 +12,7 @@
 export const PRIZE = 910;        // the ghost orchid, lost whole on a catch
 export const GATE_LINE = 76;     // suspicion % at which Marrow reads you
 export const START = { crossing: 91, suspicion: 58, purse: 488, wilt: 34 };
+export const WILT_LINE = 100;    // wilt % at which the cutting is compost
 
 const HOUSE_A = ['Fern', 'Palm', 'Cycad', 'Bromeliad', 'Orchid', 'Begonia',
   'Camellia', 'Gardenia', 'Hibiscus', 'Jasmine', 'Magnolia', 'Azalea',
@@ -137,7 +138,7 @@ export function simulateCrossing(c, plan, prices) {
     if (lit) suspicion += rate * dt * (mist ? 0.35 : 1);
     wilt = mist ? Math.max(0, wilt - 30 * dt) : wilt + (lit ? 6.5 : 2.2) * dt;
     if (suspicion >= GATE_LINE) return { finished: false, cost, suspicion, why: 'read in the shaft' };
-    if (wilt >= 100) return { finished: false, cost, suspicion, why: 'cutting wilted' };
+    if (wilt >= WILT_LINE) return { finished: false, cost, suspicion, why: 'cutting wilted' };
     t += dt;
   }
   if (x < distance) return { finished: false, cost, suspicion, why: 'missed opening' };
