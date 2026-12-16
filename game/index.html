@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MISTLINE ORCHID — glasshouse stealth</title>
+<style>
+ body{margin:0;background:#dff3e2;font-family:Georgia,serif;color:#17301f}
+ #wrap{max-width:1024px;margin:0 auto;padding:10px}
+ canvas{display:block;width:1024px;height:640px;background:#eaf7e6;border:3px solid #2e6b3e}
+ p{font-size:15px;line-height:1.45}
+</style></head><body><div id="wrap">
+<canvas id="cv" width="1024" height="640"></canvas>
+<p><b>MISTLINE ORCHID.</b> Carry Head Keeper Marrow's $910 ghost orchid
+cutting to the cold frame before opening. WASD/arrows move along the
+bench aisle; 1 hang shade cloth $88, 2 bribe potting boy $55, 3 forecast
+mist cycle stake $40, 4 bank in cold frame $30 (wilt pauses, suspicion
+-10%), 5 service tunnel $72, 6 ice pack $76, 7 sell cuttings +$70,
+E cross at the cold frame, R restart. Lit in the sun shaft, or at 76%
+suspicion, Marrow takes the whole $910. The cutting wilts in dry light;
+mist resets it. 48 houses x 4 dawns = 192 crossings, 576 bloom marks,
+1,712 keepers of 8 kinds, 7 priced tools, 4,935 panes.</p>
+</div>
+<script type="module">
+import {CROSSINGS,TOOLS,KEEPER_KINDS,TOTALS,PRIZE,GATE_LINE,START,
+  applyTool,gateOutcome} from './campaign.js';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let idx=START.crossing-1,x=18,suspicion=START.suspicion,purse=START.purse,
+    wilt=START.wilt,t=0,owned=new Set(),msg='Crossing 91/192 — bank it or carry it?';
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+  const ti=TOOLS.findIndex(tool=>tool.key===e.key);
+  if(ti>=0&&!owned.has(ti)){const r=applyTool(purse,suspicion,TOOLS[ti]);
+    if(!r){msg='Purse cannot pay $'+TOOLS[ti].price+'.';}
+    else{purse=r.purse;suspicion=r.suspicion;owned.add(ti);
+      if(ti===3)wilt=0;
+      msg=TOOLS[ti].name+' — '+TOOLS[ti].gain+'. '+TOOLS[ti].cost+'.';}}
+  if(e.key.toLowerCase()==='e')cross();
+  if(e.key.toLowerCase()==='r')reset();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function reset(){idx=START.crossing-1;x=18;suspicion=START.suspicion;
+  purse=START.purse;wilt=START.wilt;t=0;owned=new Set();
+  msg='Crossing 91/192 — bank it or carry it?';}
+function shaftX(c){return 90+ (50+44*Math.sin(2*Math.PI*t/c.sweep+c.phase))*7.6;}
+function cross(){const c=CROSSINGS[idx];
+  const covered=(x>=c.coverAt&&x<=c.coverAt+22)||(owned.has(0)&&x>=55&&x<=92);
+  const lit=!owned.has(4)&&!covered&&Math.abs(x-(shaftX(c)-90)/7.6)<13;
+  const o=gateOutcome({suspicion,inShaft:lit});
+  if(o.caught){msg='CAUGHT — Marrow takes the $910 ghost orchid. R to restart.';
+    suspicion=GATE_LINE;return;}
+  purse+=c.marks*14;idx=Math.min(idx+1,CROSSINGS.length-1);x=18;t=0;
+  owned=new Set();wilt=34;suspicion=CROSSINGS[idx].suspicion;
+  msg='Through. +$42 bloom wages. Crossing '+(idx+1)+'/192, '+
+    CROSSINGS[idx].house+', '+CROSSINGS[idx].dawn+'.';}
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
+  const c=CROSSINGS[idx];
+  if(keys['a']||keys['arrowleft'])x=Math.max(4,x-16*dt);
+  if(keys['d']||keys['arrowright'])x=Math.min(96,x+16*dt);
+  const mist=t>=c.mistAt&&t<=c.mistAt+4;
+  const covered=(x>=c.coverAt&&x<=c.coverAt+22)||(owned.has(0)&&x>=55&&x<=92);
+  const lit=!owned.has(4)&&!covered&&Math.abs(x-(shaftX(c)-90)/7.6)<13;
+  if(lit)suspicion+=7.6*dt*(mist?0.35:1)*(owned.has(1)?0.5:1);
+  wilt=mist?Math.max(0,wilt-30*dt):wilt+(lit?6.5:2.2)*dt;
+  if(wilt>=100){msg='WILTED — the $910 cutting is compost. R to restart.';wilt=100;}
+  draw(c,mist,lit);requestAnimationFrame(frame);}
+function draw(c,mist,lit){
+  const g=ctx.createLinearGradient(0,0,0,640);
+  g.addColorStop(0,'#cdeffd');g.addColorStop(0.55,'#eaf7e6');g.addColorStop(1,'#bfe3b8');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1024,640);
+  // glass panes + arches
+  ctx.strokeStyle='rgba(46,107,62,.55)';ctx.lineWidth=3;
+  for(let i=0;i<=8;i++){ctx.beginPath();ctx.moveTo(60+i*113,70);
+    ctx.quadraticCurveTo(60+i*113,20,116+i*113,70);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(60+i*113,70);ctx.lineTo(60+i*113,470);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(60,70);ctx.lineTo(964,70);ctx.stroke();
+  // sun shaft
+  const sx=shaftX(c);
+  ctx.fillStyle=lit?'rgba(255,190,40,.75)':'rgba(255,220,110,.55)';
+  ctx.beginPath();ctx.moveTo(sx-40,70);ctx.lineTo(sx+40,70);
+  ctx.lineTo(sx+95,470);ctx.lineTo(sx-95,470);ctx.closePath();ctx.fill();
+  // benches + plants
+  for(let row=0;row<3;row++){const y=330+row*55;
+    ctx.fillStyle='#7a5230';ctx.fillRect(60,y+28,904,10);
+    for(let i=0;i<14;i++){const px=85+i*64+row*18;
+      ctx.fillStyle=['#2e8b57','#57a773','#1f6f43'][i%3];
+      ctx.beginPath();ctx.ellipse(px,y,24,20,0,0,7);ctx.fill();
+      ctx.fillStyle=['#ff8fab','#ffd166','#c77dff','#ffffff'][i%4];
+      ctx.beginPath();ctx.arc(px,y-14,6,0,7);ctx.fill();}}
+  if(owned.has(0)){ctx.fillStyle='rgba(70,110,80,.85)';
+    ctx.fillRect(508,120,300,330);ctx.fillStyle='#fff';
+    ctx.font='bold 15px Georgia';ctx.fillText('SHADE CLOTH',600,150);}
+  if(mist){ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(60,90,904,380);
+    ctx.fillStyle='#2e6b3e';ctx.font='bold 20px Georgia';
+    ctx.fillText('MIST BURST — wilt resetting',390,120);}
+  // figures: Marrow, potting boy, you with orchid
+  figure(880,300,'#5b2a86','MARROW');figure(300,360,'#b5651d','POTTING BOY');
+  const px=90+x*7.6;figure(px,400,'#14532d','YOU + $910 ORCHID');
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px+16,368,9,0,7);ctx.fill();
+  ctx.fillStyle='#c77dff';ctx.beginPath();ctx.arc(px+16,368,4,0,7);ctx.fill();
+  // headline
+  ctx.fillStyle='#17301f';ctx.font='bold 27px Georgia';ctx.textAlign='center';
+  ctx.fillText('Hang the $88 shade or bank it for $30 — or cross the shaft',512,36);
+  ctx.font='bold 23px Georgia';ctx.fillStyle='#8a1c1c';
+  ctx.fillText('and lose the $910 ghost orchid to Marrow',512,64);
+  ctx.textAlign='left';
+  // suspicion + wilt bars
+  bar(60,486,430,suspicion/GATE_LINE,'SUSPICION '+Math.round(suspicion)+'% / '+GATE_LINE+'% Marrow line','#c0392b');
+  bar(534,486,430,wilt/100,'WILT '+Math.round(wilt)+'% — mist resets, bank pauses','#7d6608');
+  ctx.fillStyle='#17301f';ctx.font='bold 16px Georgia';
+  ctx.fillText('Crossing '+(idx+1)+'/192 · '+c.house+' · '+c.dawn+
+    ' · purse $'+purse+' · keepers '+c.keepers+' · panes '+c.panes,60,540);
+  ctx.font='14px Georgia';
+  TOOLS.forEach((tool,i)=>{ctx.fillStyle=owned.has(i)?'#2e8b57':'#17301f';
+    ctx.fillText(tool.key+' '+tool.name+' '+(tool.price<0?'+$'+(-tool.price):'$'+tool.price),
+      60+(i%4)*245,566+Math.floor(i/4)*20);});
+  ctx.fillStyle='#8a1c1c';ctx.font='bold 15px Georgia';
+  ctx.fillText(msg,60,618);
+  ctx.fillStyle='#17301f';ctx.font='12px Georgia';
+  ctx.fillText('48 houses x 4 dawns = 192 crossings · 576 bloom marks · 1,712 keepers · 8 kinds · 7 tools · 4,935 panes',560,618);
+}
+function bar(x,y,w,f,label,col){ctx.fillStyle='#fff';ctx.fillRect(x,y,w,20);
+  ctx.fillStyle=col;ctx.fillRect(x,y,w*Math.min(1,f),20);
+  ctx.strokeStyle='#17301f';ctx.strokeRect(x,y,w,20);
+  ctx.fillStyle='#17301f';ctx.font='bold 13px Georgia';ctx.fillText(label,x+6,y+15);}
+function figure(x,y,coat,label){ctx.strokeStyle=coat;ctx.lineWidth=9;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-10,y+42);
+  ctx.moveTo(x,y);ctx.lineTo(x+12,y+42);ctx.stroke();
+  ctx.fillStyle=coat;ctx.fillRect(x-13,y-38,26,42);
+  ctx.fillStyle='#f2c9a0';ctx.beginPath();ctx.arc(x,y-50,12,0,7);ctx.fill();
+  ctx.fillStyle='#17301f';ctx.font='bold 11px Georgia';ctx.textAlign='center';
+  ctx.fillText(label,x,y+62);ctx.textAlign='left';}
+requestAnimationFrame(frame);
+</script></body></html>
